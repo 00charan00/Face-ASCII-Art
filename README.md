@@ -12,7 +12,7 @@ python -m http.server 8000
 
 Then open http://localhost:8000.
 
-To publish with GitHub Pages: **Settings → Pages → Deploy from a branch → main, / (root)**.
+To publish on Vercel, import the repository with the framework preset **Other** and leave the build command and output directory empty. Every push to `main` then deploys. The site uses only relative paths, so GitHub Pages works too.
 
 ## How it works
 
