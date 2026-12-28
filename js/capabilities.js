@@ -28,8 +28,10 @@ const LEVELS = {
 };
 
 export function bitrateFor(codec, width, height, fps, quality) {
-  const base = width * height * 30 * 0.2 * (fps / 30) ** 0.6;
-  const wanted = base * QUALITIES[quality] * (codec === 'h264' ? 1 : 0.65);
+  // Thousands of tiny moving letters compress far worse than camera footage, so
+  // this is several times the usual rate. Below it, letters smear and lose color.
+  const base = 37.5e6 * ((width * height) / (1080 * 1920)) ** 0.7 * (fps / 60) ** 0.6;
+  const wanted = base * QUALITIES[quality] * (codec === 'h264' ? 1 : 0.8);
   return Math.round(Math.min(wanted, 6e8) / 1e5) * 1e5;
 }
 
@@ -60,10 +62,10 @@ export function supportedConfigs(codec, width, height, fps, quality) {
       const config = encoderConfig(codec, width, height, fps, quality);
       if (!config) return [];
       const attempts = [config];
-      // Browsers often claim hardware stops at 30 fps in 4K when it doesn't. The
-      // encoder only uses this number to spread the bitrate over frames; real
-      // timing comes from the timestamps. So also try 30 with the same bits per frame.
-      if (fps > 30) attempts.push({ ...config, framerate: 30, bitrate: Math.round((config.bitrate * 30) / fps) });
+      // Browsers often claim hardware stops at 30 fps in 4K when it doesn't, so also
+      // try 30. Real timing comes from the timestamps, and so does the bitrate:
+      // don't scale it down here, or the video gets only a fraction of it.
+      if (fps > 30) attempts.push({ ...config, framerate: 30 });
       // Software encoders hold dozens of frames back in quality mode. At 8K that is
       // gigabytes, enough to crash the tab, so large frames use the low-delay mode.
       const software = { ...config, latencyMode: width * height > 9e6 ? 'realtime' : 'quality' };

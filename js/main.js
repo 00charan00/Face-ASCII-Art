@@ -212,7 +212,7 @@ for (const type of ['pointermove', 'pointerdown', 'keydown', 'focusin']) addEven
 
 /* ---------- export options ---------- */
 
-const pick = { kind: 'video', shape: 'portrait', resolution: '1080p', fps: mobile ? 30 : 60, codec: 'h264', quality: 'high', moment: 'finished' };
+const pick = { kind: 'video', shape: 'portrait', resolution: mobile ? '1080p' : '1440p', fps: mobile ? 30 : 60, codec: 'h264', quality: 'high', moment: 'finished' };
 const CHOICES = {
   kind: { video: 'Video (MP4)', image: 'Image (PNG)' },
   shape: { portrait: 'Portrait', landscape: 'Landscape', square: 'Square' },
