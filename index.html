@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ASCII Portrait</title>
+<meta name="description" content="Turn a face photo into an animated portrait made of tiny characters. Runs entirely in your browser.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7'/%3E%3Ctext x='16' y='24' font-family='monospace' font-weight='700' font-size='24' text-anchor='middle' fill='%23e0a878'%3E@%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="assets/jetbrains-mono-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body data-state="start">
+<canvas id="stage" aria-label="Animated ASCII portrait" role="img"></canvas>
+<input id="file" type="file" accept="image/*,.heic,.heif,.avif" hidden>
+
+<main id="start">
+  <h1>ASCII Portrait</h1>
+  <p>A face photo, rebuilt from tens of thousands of characters.</p>
+  <button id="choose" class="primary" type="button">Choose a photo</button>
+  <p class="quiet"><span class="fine">Or drop one here, or paste it. </span>Your photo stays on this device.</p>
+</main>
+
+<div id="status" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><span id="status-text"></span></div>
+<div id="toast" role="alert" hidden></div>
+<div id="drop" aria-hidden="true">Drop the photo</div>
+
+<div id="bar" hidden>
+  <input id="seek" type="range" min="0" max="25" step="0.01" value="0" aria-label="Position in the animation">
+  <div class="row">
+    <button id="replay" type="button" class="icon" aria-label="Replay" title="Replay (R)"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M7 2.8v4h4"/></svg></button>
+    <button id="pause" type="button" class="icon" aria-label="Pause" title="Pause or play (Space)">
+      <svg class="when-playing" viewBox="0 0 24 24"><path d="M9 5.5v13M15 5.5v13"/></svg>
+      <svg class="when-paused" viewBox="0 0 24 24"><path d="M8 5.2v13.6L18.8 12z"/></svg>
+    </button>
+    <button id="adjust" type="button" aria-expanded="false" aria-controls="panel">Adjust</button>
+    <span class="space"></span>
+    <button id="another" type="button">New photo</button>
+    <button id="export" type="button" class="primary">Export</button>
+  </div>
+</div>
+
+<section id="panel" aria-label="Adjust" hidden>
+  <label for="size">Character size <output id="size-out"></output></label>
+  <input id="size" type="range" min="0.6" max="1.8" step="0.05" value="1">
+  <label for="density">Characters <output id="density-out"></output></label>
+  <input id="density" type="range" min="0" max="100" step="1">
+  <label class="switch" for="zoom">Zoom to the eyes <input id="zoom" type="checkbox" role="switch" checked></label>
+</section>
+
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <form id="options" method="dialog">
+    <header><h2 id="sheet-title">Export</h2><button type="button" id="close" class="icon" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <fieldset data-name="kind"><legend>Format</legend></fieldset>
+    <fieldset data-name="shape"><legend>Shape</legend></fieldset>
+    <fieldset data-name="resolution"><legend>Resolution</legend></fieldset>
+    <fieldset data-name="fps" class="video-only"><legend>Frames per second</legend></fieldset>
+    <fieldset data-name="codec" class="video-only"><legend>Encoding</legend></fieldset>
+    <fieldset data-name="quality" class="video-only"><legend>Bitrate</legend></fieldset>
+    <fieldset data-name="moment" class="image-only"><legend>Picture</legend></fieldset>
+    <ul id="reasons" class="quiet"></ul>
+    <p id="summary"></p>
+    <button id="go" class="primary" type="button">Export video</button>
+  </form>
+  <div id="progress" hidden>
+    <h2 id="progress-title" tabindex="-1">Exporting video</h2>
+    <progress id="meter" max="1" value="0" aria-labelledby="progress-title"></progress>
+    <p id="progress-text"></p>
+    <p id="progress-note" class="quiet"></p>
+    <button id="cancel" type="button">Cancel</button>
+  </div>
+</dialog>
+<noscript>This page needs JavaScript.</noscript>
+</body>
+</html>
