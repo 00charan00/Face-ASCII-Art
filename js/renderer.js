@@ -15,6 +15,7 @@ layout(location=4) in vec4 a_color;
 uniform float u_time, u_aspect, u_fit, u_zoom, u_char, u_cloudH, u_form, u_fade, u_glyphs;
 uniform vec3 u_tilt;   // roll, yaw, pitch
 uniform vec2 u_focus;
+uniform vec2 u_place;  // scale and upward shift, to clear an open panel
 out vec2 v_uv;
 flat out float v_glyph;
 flat out vec3 v_color;
@@ -72,7 +73,7 @@ void main() {
   float spin = (a_seed.z - 0.5) * 2.4 * (1.0 - e) * sin(u_time * 0.8 + a_seed.x * TAU);
   corner = rot(u_tilt.x + spin) * corner;
   vec2 ndc = (center + corner) / vec2(u_aspect, 1.0);
-  gl_Position = vec4(ndc, 0.0, 1.0);
+  gl_Position = vec4(ndc * u_place.x + vec2(0.0, u_place.y), 0.0, 1.0);
   v_uv = vec2(a_corner.x + 0.5, 0.5 - a_corner.y);
 
   float depth = smoothstep(-1.4, 1.3, p.z);
@@ -100,7 +101,7 @@ void main() {
   outColor = vec4(v_color * pow(a, 0.4545), 1.0);             // coverage is linear light
 }`;
 
-const UNIFORMS = ['time', 'aspect', 'fit', 'zoom', 'char', 'cloudH', 'form', 'fade', 'glyphs', 'tilt', 'focus', 'atlas'];
+const UNIFORMS = ['time', 'aspect', 'fit', 'zoom', 'char', 'cloudH', 'form', 'fade', 'glyphs', 'tilt', 'focus', 'place', 'atlas'];
 
 export class Renderer {
   constructor(canvas, atlas) {
@@ -181,7 +182,8 @@ export class Renderer {
   }
 
   // form: false keeps the cloud swirling for ever (used behind the start screen)
-  draw(time, { zoom = true, charSize = 1, form = true } = {}) {
+  // covered: share of the canvas height hidden at the bottom (preview only)
+  draw(time, { zoom = true, charSize = 1, form = true, covered = 0 } = {}) {
     const { gl, u, canvas } = this;
     const aspect = canvas.width / canvas.height;
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -198,6 +200,7 @@ export class Renderer {
     gl.uniform1f(u.fade, cam.fade);
     gl.uniform3f(u.tilt, cam.roll, cam.yaw, cam.pitch);
     gl.uniform2f(u.focus, cam.focus[0], cam.focus[1]);
+    gl.uniform2f(u.place, covered ? Math.min(1, (0.97 * (1 - covered)) / cam.fit) : 1, covered);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.count);
   }
 

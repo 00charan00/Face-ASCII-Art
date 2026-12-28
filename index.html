@@ -36,7 +36,7 @@
     </button>
     <button id="adjust" type="button" aria-expanded="false" aria-controls="panel">Adjust</button>
     <span class="space"></span>
-    <button id="another" type="button">New photo</button>
+    <button id="another" type="button" aria-label="New photo">New<span class="wide"> photo</span></button>
     <button id="export" type="button" class="primary">Export</button>
   </div>
 </div>
@@ -61,13 +61,15 @@
     <fieldset data-name="moment" class="image-only"><legend>Picture</legend></fieldset>
     <ul id="reasons" class="quiet"></ul>
     <p id="summary"></p>
-    <button id="go" class="primary" type="button">Export video</button>
+    <div class="foot"><button id="go" class="primary" type="button">Export video</button></div>
   </form>
   <div id="progress" hidden>
     <h2 id="progress-title" tabindex="-1">Exporting video</h2>
     <progress id="meter" max="1" value="0" aria-labelledby="progress-title"></progress>
     <p id="progress-text"></p>
     <p id="progress-note" class="quiet"></p>
+    <button id="share" class="primary" type="button" hidden>Save or share</button>
+    <button id="download" type="button" hidden>Download</button>
     <button id="cancel" type="button">Cancel</button>
   </div>
 </dialog>

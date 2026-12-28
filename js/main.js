@@ -42,7 +42,7 @@ function setStatus(text) {
 
 let pixelRatio = Math.min(devicePixelRatio || 1, mobile ? 2 : 2.5);
 function fitStage() {
-  renderer?.resize(Math.max(1, Math.round(innerWidth * pixelRatio)), Math.max(1, Math.round(innerHeight * pixelRatio)));
+  renderer?.resize(Math.max(1, Math.round(stage.clientWidth * pixelRatio)), Math.max(1, Math.round(stage.clientHeight * pixelRatio)));
 }
 
 // Lowers preview cost when frames come late: pixels first, then characters.
@@ -65,6 +65,16 @@ function watchPace(delta) {
   pace.rest = 30;
 }
 
+// On upright phones the panel sits over the face, so the art moves above it.
+let covered = 0;
+function coverage() {
+  const panel = $('panel');
+  const target = panel.hidden || innerWidth > 600 || innerWidth > innerHeight ? 0 : 1 - panel.offsetTop / innerHeight;
+  covered += (target - covered) * 0.18;
+  if (Math.abs(target - covered) < 0.002) covered = target;
+  return covered;
+}
+
 let last = 0;
 function tick(now) {
   requestAnimationFrame(tick);
@@ -74,7 +84,7 @@ function tick(now) {
   watchPace(delta);
   if (portrait && !busy) {
     if (playing && !exporting && !scrubbing) time = (time + Math.min(delta, 100) / 1000) % DURATION;
-    renderer.draw(time, look);
+    renderer.draw(time, { ...look, covered: coverage() });
     showTime();
   } else {
     renderer.draw(now / 1000, { form: false });
@@ -179,6 +189,7 @@ $('adjust').onclick = () => {
 $('size').oninput = () => { look.charSize = +$('size').value; showSettings(); };
 $('density').oninput = () => { $('density-out').textContent = toDensity(+$('density').value).toLocaleString(); fill($('density')); };
 $('density').onchange = () => { densityChosen = true; density = toDensity(+$('density').value); rebuild(); };
+stage.onclick = () => { if (!$('panel').hidden) $('adjust').click(); };
 $('zoom').onchange = () => { look.zoom = $('zoom').checked; };
 
 addEventListener('keydown', (event) => {
@@ -201,7 +212,7 @@ for (const type of ['pointermove', 'pointerdown', 'keydown', 'focusin']) addEven
 
 /* ---------- export options ---------- */
 
-const pick = { kind: 'video', shape: 'portrait', resolution: '1080p', fps: 60, codec: 'h264', quality: 'high', moment: 'finished' };
+const pick = { kind: 'video', shape: 'portrait', resolution: '1080p', fps: mobile ? 30 : 60, codec: 'h264', quality: 'high', moment: 'finished' };
 const CHOICES = {
   kind: { video: 'Video (MP4)', image: 'Image (PNG)' },
   shape: { portrait: 'Portrait', landscape: 'Landscape', square: 'Square' },
@@ -354,6 +365,32 @@ form.onsubmit = (event) => event.preventDefault();
 
 /* ---------- export run ---------- */
 
+// Phones can only reach the photo library through the share sheet, and only from
+// a tap, so they get buttons. Everywhere else the download starts by itself.
+let ready = null;
+function deliver(blob, fileName, title, text) {
+  const file = new File([blob], fileName, { type: fileName.endsWith('.png') ? 'image/png' : 'video/mp4' });
+  if (!mobile || !navigator.canShare?.({ files: [file] })) {
+    download(file, fileName);
+    if (title !== 'Image ready') finish(title, text);
+    return;
+  }
+  ready = file;
+  form.hidden = true;
+  $('progress').hidden = false;
+  $('meter').hidden = true;
+  $('share').hidden = $('download').hidden = false;
+  finish(title.replace('saved', 'ready'), text);
+}
+$('download').onclick = () => download(ready, ready.name);
+$('share').onclick = async () => {
+  try {
+    await navigator.share({ files: [ready] });
+  } catch (error) {
+    if (error.name !== 'AbortError') download(ready, ready.name); // too large to share
+  }
+};
+
 async function savePng({ width, height }) {
   const canvas = document.createElement('canvas');
   const big = new Renderer(canvas, atlas);
@@ -363,7 +400,7 @@ async function savePng({ width, height }) {
     big.draw(pick.moment === 'current' ? time : FORMED + 0.4, look);
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('encode');
-    download(blob, `ascii-portrait-${width}x${height}.png`);
+    deliver(blob, `ascii-portrait-${width}x${height}.png`, 'Image ready', `${width} × ${height} pixels, ${size(blob.size)}.`);
   } finally {
     big.dispose();
   }
@@ -382,7 +419,7 @@ async function saveVideo({ config, engine, fps, bytes }) {
   $('progress-text').textContent = 'Starting';
   $('progress-note').textContent = target.kind === 'memory'
     ? 'This browser can’t write to disk while encoding, so the video is kept in memory. Choose a smaller size if it fails.'
-    : target.kind === 'file' ? 'Writing straight to your file. Keep this page open.' : 'Keep this page open. The download starts at the end.';
+    : target.kind === 'file' ? 'Writing straight to your file. Keep this page open.' : 'Keep this page open and the screen on until it finishes.';
   $('cancel').disabled = false;
   $('progress-title').focus();
   const lock = await navigator.wakeLock?.request('screen').catch(() => null);
@@ -401,7 +438,9 @@ async function saveVideo({ config, engine, fps, bytes }) {
   });
   try {
     const result = await exporting.done;
-    finish('Video saved', `${width} × ${height} at ${fps} fps, ${size(result.bytes)}, made in ${duration(result.seconds)}.`);
+    const text = `${width} × ${height} at ${fps} fps, ${size(result.bytes)}, made in ${duration(result.seconds)}.`;
+    if (result.blob) deliver(result.blob, fileName, 'Video saved', text);
+    else finish('Video saved', text);
   } catch (error) {
     if (error instanceof Cancelled) { backToOptions(); } else {
       console.error(error);
@@ -421,6 +460,9 @@ function finish(title, text) {
   $('cancel').disabled = false;
 }
 function backToOptions() {
+  ready = null;
+  $('share').hidden = $('download').hidden = true;
+  $('meter').hidden = false;
   form.hidden = false;
   $('progress').hidden = true;
   $('cancel').textContent = 'Cancel';

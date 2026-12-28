@@ -96,9 +96,9 @@ export function startExport(job, fileName, onProgress) {
     }
     if (job.target.kind === 'private') {
       const root = await navigator.storage.getDirectory();
-      download(await (await root.getFileHandle(job.target.name)).getFile(), fileName);
-    } else if (result.blob) download(result.blob, fileName);
-    return result;
+      result.blob = await (await root.getFileHandle(job.target.name)).getFile();
+    }
+    return result; // blob is missing when the video went straight to the chosen file
   };
   const done = run().catch(async (error) => {
     // The save dialog creates an empty file; don't leave it behind. If the person

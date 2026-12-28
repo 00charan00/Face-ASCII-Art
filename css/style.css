@@ -104,9 +104,46 @@ progress::-webkit-progress-value { background: var(--accent); }
 progress::-moz-progress-bar { background: var(--accent); }
 #cancel { border-color: var(--line); }
 
-@media (max-width: 460px) {
-  button { padding: 0 12px; }
-  dialog { padding: 16px 16px 18px; }
+#share, #download { min-height: 48px; }
+#download { border-color: var(--line); }
+/* The export button stays in reach while the options scroll. */
+.foot { position: sticky; bottom: -22px; margin: 0 -22px -22px; padding: 10px 22px max(22px, env(safe-area-inset-bottom)); background: #110e0c; }
+
+@media (pointer: coarse) {
+  input[type=range] { height: 44px; }
+  input[type=range]::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -9.5px; }
+  input[type=range]::-moz-range-thumb { width: 22px; height: 22px; }
+  #panel { bottom: calc(120px + env(safe-area-inset-bottom)); }
+  #panel input[type=range] { margin-bottom: 0; }
+  .switch { min-height: 44px; }
+  .choice span { min-height: 44px; }
+  button, label, legend, #bar { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  #bar { padding-top: 12px; }
 }
-@media (max-height: 480px) { #panel { bottom: 84px; } #start { gap: 8px; } }
+@media (max-width: 600px) and (orientation: portrait) {
+  button { padding: 0 12px; }
+  #panel { left: 12px; width: calc(100vw - 24px); padding: 10px 16px 6px; }
+  dialog { /* a sheet from the bottom edge */
+    width: 100vw; max-width: none; max-height: 92dvh; margin: auto 0 0; padding: 14px 16px max(16px, env(safe-area-inset-bottom));
+    border-width: 1px 0 0; border-radius: 20px 20px 0 0;
+  }
+  fieldset { margin-bottom: 10px; }
+  .foot { bottom: calc(-1 * max(16px, env(safe-area-inset-bottom))); margin: 0 -16px calc(-1 * max(16px, env(safe-area-inset-bottom))); padding: 10px 16px max(16px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 370px) {
+  .wide { display: none; }
+  #bar .row { gap: 0; }
+  #bar button:not(.icon) { padding: 0 10px; }
+}
+@media (max-height: 480px) {
+  #start { gap: 8px; }
+  #panel { bottom: 100px; left: max(16px, env(safe-area-inset-left)); padding: 8px 16px 4px; }
+}
+@media (max-height: 480px) and (min-width: 560px) { /* phone on its side: two columns */
+  dialog { width: min(760px, 100vw - 24px); }
+  #options { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+  #options header, #reasons, #summary, .foot { grid-column: 1 / -1; }
+  #options fieldset { margin-bottom: 10px; }
+  #summary { min-height: 0; }
+}
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } #bar, #drop { transition: none; } }
